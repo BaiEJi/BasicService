@@ -283,3 +283,105 @@ export interface CfReminder {
 export interface CfReminderList {
   reminders: CfReminder[];
 }
+
+// ============================================================
+// Metrics
+// ============================================================
+
+export interface MetricAlertRule {
+  id: number;
+  name: string;
+  description: string | null;
+  metric: string;
+  condition: string;
+  duration: string;
+  cooldown: string;
+  enabled: boolean;
+  severity: 'info' | 'warning' | 'critical';
+  channels: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MetricAlertRuleCreate {
+  name: string;
+  description?: string;
+  metric: string;
+  condition: string;
+  duration?: string;
+  cooldown?: string;
+  enabled?: boolean;
+  severity?: 'info' | 'warning' | 'critical';
+  channels?: string;
+}
+
+export interface MetricAlertRuleUpdate {
+  name?: string;
+  description?: string;
+  metric?: string;
+  condition?: string;
+  duration?: string;
+  cooldown?: string;
+  enabled?: boolean;
+  severity?: 'info' | 'warning' | 'critical';
+  channels?: string;
+}
+
+export interface MetricAlertRuleList {
+  items: MetricAlertRule[];
+  total: number;
+}
+
+export interface MetricAlertEvent {
+  id: number;
+  rule_id: number;
+  rule_name: string;
+  state: 'ok' | 'pending' | 'firing';
+  value: number;
+  threshold: number;
+  severity: string;
+  fired_at: string | null;
+  resolved_at: string | null;
+  created_at: string;
+}
+
+export interface MetricAlertEventList {
+  items: MetricAlertEvent[];
+  total: number;
+}
+
+export interface MetricSeriesData {
+  metric: Record<string, string>;
+  values: [number, string][];
+}
+
+export interface MetricQueryResponse {
+  results: MetricSeriesData[];
+}
+
+export interface MetricDashboardOverview {
+  qps: number;
+  error_rate: number;
+  avg_latency: number;
+  active_alerts: number;
+}
+
+export interface MetricPipelineStats {
+  producer_queue_depth: number;
+  producer_queue_capacity: number;
+  producer_workers: number;
+  producer_total_written: number;
+  producer_total_dropped: number;
+  consumer_stream_length: number;
+  consumer_pending: number;
+  consumer_workers: number;
+  consumer_total_consumed: number;
+  consumer_total_acked: number;
+  consumer_total_failed: number;
+}
+
+export interface MetricRuleState {
+  rule_id: number;
+  rule_name: string;
+  state: 'ok' | 'pending' | 'firing';
+}

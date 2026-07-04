@@ -3,8 +3,12 @@
 使用 basic_tool.fastapi.create_app() 创建完整服务，集成 JWT 鉴权、
 Redis 缓存、PostgreSQL 数据库。启动时自动初始化表结构并确保
 默认管理员账号存在。
+
+Metrics 管道（Producer → Redis Stream → Consumer → VictoriaMetrics）
+在 extra_lifespan 中手动 init/close。
 """
 
+import asyncio
 from contextlib import asynccontextmanager
 
 from loguru import logger
@@ -12,6 +16,13 @@ from sqlalchemy import select
 
 from basic_tool.crypto.password import hash_password, verify_password
 from basic_tool.fastapi.app import create_app
+from basic_tool.metrics import (
+    AlertEvaluator,
+    MetricsProducer,
+    MetricsReader,
+    MetricsWriter,
+    StreamConsumer,
+)
 from basic_tool.redis.client import Cache
 
 from app.config import settings
@@ -25,27 +36,35 @@ from app.modules.crownflow import (  # noqa: F401 — 确保模型注册到 Base
     stats_router,
     subscriptions_router,
 )
+from app.modules.metrics import (  # noqa: F401 — 确保模型注册到 Base.metadata
+    dashboard_router,
+    events_router,
+    pipeline_router,
+    query_router,
+    rules_router,
+)
 
-config = settings.to_fastapi_config()
+# ── 模块级对象创建（只存引用，不触发网络连接）──
+metrics_config = settings.to_metrics_config()
 cache = Cache(settings.to_redis_config())
+
+producer = MetricsProducer(metrics_config, cache)
+writer = MetricsWriter(metrics_config, cache=cache)
+consumer = StreamConsumer(metrics_config, cache, writer)
+reader = MetricsReader(metrics_config)
+alerter = AlertEvaluator()
+
+config = settings.to_fastapi_config(metrics=producer)
 
 
 async def init_db() -> None:
-    """创建所有注册在 Base.metadata 上的表。
-
-    通过 run_sync 在异步驱动连接上执行同步的 create_all 调用。
-    """
+    """创建所有注册在 Base.metadata 上的表。"""
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
 
 async def ensure_admin() -> None:
-    """启动时确保 admin 管理员账号存在。
-
-    若 users 表中不存在 username='admin' 的记录，则使用
-    settings.initial_admin_password 创建一个 role='admin'、status='active'
-    的默认管理员。密码可由环境变量 INITIAL_ADMIN_PASSWORD 覆盖。
-    """
+    """启动时确保 admin 管理员账号存在。"""
     async with async_session() as session:
         result = await session.execute(select(User).where(User.username == "admin"))
         if result.scalar_one_or_none() is None:
@@ -62,14 +81,7 @@ async def ensure_admin() -> None:
 
 
 async def user_loader(user_id: str):
-    """根据 JWT sub 字段加载用户。
-
-    Args:
-        user_id: JWT 中的用户 ID 字符串。
-
-    Returns:
-        User 对象；用户不存在或已被禁用时返回 None。
-    """
+    """根据 JWT sub 字段加载用户。"""
     async with async_session() as session:
         result = await session.execute(select(User).where(User.id == int(user_id)))
         user = result.scalar_one_or_none()
@@ -82,15 +94,7 @@ async def user_loader(user_id: str):
 
 
 async def login_handler(username: str, password: str) -> dict | None:
-    """校验用户名密码，成功返回 JWT payload。
-
-    Args:
-        username: 用户名。
-        password: 明文密码。
-
-    Returns:
-        成功返回 {"sub": str(user.id)}，失败或用户被禁用时返回 None。
-    """
+    """校验用户名密码，成功返回 JWT payload。"""
     async with async_session() as session:
         result = await session.execute(select(User).where(User.username == username))
         user = result.scalar_one_or_none()
@@ -105,14 +109,47 @@ async def login_handler(username: str, password: str) -> dict | None:
 
 @asynccontextmanager
 async def lifespan(app):
-    """额外生命周期：初始化数据库表结构并确保管理员存在。
+    """额外生命周期：DB + Metrics 管道 init/close。
 
-    Redis Cache 的 init/close 由 SDK 内置 lifespan 自动管理，
-    此处仅处理业务层的数据库初始化。
+    Redis Cache 的 init/close 由 SDK 内置 lifespan 自动管理（先于本函数），
+    此处处理业务层和 Metrics 管道。
     """
+    # ── STARTUP ──
     await init_db()
     await ensure_admin()
+
+    await writer.init()
+    await producer.init()
+    await consumer.init()
+    await reader.init()
+
+    app.state.producer = producer
+    app.state.consumer = consumer
+    app.state.writer = writer
+    app.state.reader = reader
+    app.state.alerter = alerter
+
+    from app.modules.metrics.evaluator import alert_eval_loop
+
+    alert_task = asyncio.create_task(
+        alert_eval_loop(alerter, reader, settings.metrics_alert_interval)
+    )
+
+    logger.info("Metrics 管道已启动")
     yield
+
+    # ── SHUTDOWN（反向关闭）──
+    alert_task.cancel()
+    try:
+        await alert_task
+    except asyncio.CancelledError:
+        pass
+
+    await consumer.close()
+    await producer.close()
+    await writer.close()
+    await reader.close()
+    logger.info("Metrics 管道已关闭")
 
 
 app = create_app(
@@ -120,8 +157,21 @@ app = create_app(
     cache=cache,
     user_loader=user_loader,
     login_handler=login_handler,
-    routers=[users_router, spaces_router, keys_router, openapi_router,
-             categories_router, members_router, subscriptions_router,
-             stats_router, reminders_router],
+    routers=[
+        users_router,
+        spaces_router,
+        keys_router,
+        openapi_router,
+        categories_router,
+        members_router,
+        subscriptions_router,
+        stats_router,
+        reminders_router,
+        rules_router,
+        events_router,
+        pipeline_router,
+        query_router,
+        dashboard_router,
+    ],
     extra_lifespan=lifespan,
 )

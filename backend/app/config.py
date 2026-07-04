@@ -7,6 +7,7 @@
 
 from basic_tool.fastapi.config import AuthConfig, CorsConfig, FastApiConfig
 from basic_tool.logger.config import LogConfig
+from basic_tool.metrics.config import MetricsConfig
 from basic_tool.redis.config import RedisConfig
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -40,6 +41,21 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     log_json: bool = False
 
+    # VictoriaMetrics
+    vm_url: str = "http://localhost:63002"
+
+    # Producer 配置
+    metrics_producer_workers: int = 4
+    metrics_producer_batch_size: int = 64
+    metrics_producer_flush_interval: float = 2.0
+
+    # Consumer 配置
+    metrics_consumer_workers: int = 2
+    metrics_consumer_flush_timeout: float = 10.0
+
+    # 告警评估
+    metrics_alert_interval: float = 30.0
+
     @property
     def database_url(self) -> str:
         return (
@@ -59,7 +75,7 @@ class Settings(BaseSettings):
         """解析 cors_origins 为来源列表。"""
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
-    def to_fastapi_config(self) -> FastApiConfig:
+    def to_fastapi_config(self, metrics=None) -> FastApiConfig:
         return FastApiConfig(
             title="BasicServices",
             auth=AuthConfig(
@@ -73,6 +89,21 @@ class Settings(BaseSettings):
                 allow_credentials=True,
             ),
             log=LogConfig(level=self.log_level, json_output=self.log_json),
+            metrics=metrics,
+        )
+
+    def to_metrics_config(self) -> MetricsConfig:
+        """构造 SDK MetricsConfig，复用 redis_url。"""
+        return MetricsConfig(
+            vm_url=self.vm_url,
+            stream_prefix="metrics",
+            stream_source="basicservices",
+            producer_workers=self.metrics_producer_workers,
+            producer_batch_size=self.metrics_producer_batch_size,
+            producer_flush_interval=self.metrics_producer_flush_interval,
+            consumer_workers=self.metrics_consumer_workers,
+            consumer_flush_timeout=self.metrics_consumer_flush_timeout,
+            alert_interval=self.metrics_alert_interval,
         )
 
     def to_redis_config(self) -> RedisConfig:

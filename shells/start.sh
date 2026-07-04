@@ -8,7 +8,9 @@ mkdir -p "$PID_DIR"
 # ---------- backend ----------
 echo "Starting backend..."
 cd "$PROJECT_ROOT/backend"
-setsid nohup /home/lizy/miniconda3/envs/basic/bin/uvicorn app.main:app \
+# 后端只连接本地服务（PG/Redis/VM），清除代理环境变量避免 SOCKS 报错
+setsid env -u ALL_PROXY -u all_proxy -u HTTP_PROXY -u http_proxy -u HTTPS_PROXY -u https_proxy \
+    nohup /home/lizy/miniconda3/envs/basic/bin/uvicorn app.main:app \
     --host 0.0.0.0 --port 60661 \
     > "$PID_DIR/backend.log" 2>&1 &
 BACKEND_PID=$!

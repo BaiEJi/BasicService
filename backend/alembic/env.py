@@ -28,6 +28,7 @@ from app.database import Base  # noqa: E402
 # 导入所有模型，确保它们注册到 Base.metadata。
 from app.modules.kvstore.models import KvEntry, Space  # noqa: E402,F401
 from app.modules.user.models import User  # noqa: E402,F401
+from app.modules.metrics.models import AlertEvent, AlertRule  # noqa: E402,F401
 
 config = context.config
 if config.config_file_name is not None:

@@ -7,7 +7,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { userApi, spaceApi, kvApi, crownFlowApi } from '@/services/api';
+import { userApi, spaceApi, kvApi, crownFlowApi, metricsApi } from '@/services/api';
 import type {
   User,
   UserCreate,
@@ -24,6 +24,8 @@ import type {
   CfMemberUpdate,
   CfSubscriptionCreate,
   CfSubscriptionUpdate,
+  MetricAlertRuleCreate,
+  MetricAlertRuleUpdate,
 } from '@/types';
 
 // —— Query Key 约定 ——
@@ -44,6 +46,17 @@ export const qk = {
     catSummary: ['cf', 'category-summary'] as const,
     trend: (params: Record<string, unknown>) => ['cf', 'trend', params] as const,
     upcoming: ['cf', 'upcoming'] as const,
+  },
+  metrics: {
+    rules: (params?: Record<string, unknown>) => ['metrics', 'rules', params] as const,
+    rule: (id: number) => ['metrics', 'rule', id] as const,
+    events: (params?: Record<string, unknown>) => ['metrics', 'events', params] as const,
+    overview: ['metrics', 'overview'] as const,
+    pipeline: ['metrics', 'pipeline'] as const,
+    query: (query: string) => ['metrics', 'query', query] as const,
+    queryRange: (params: Record<string, unknown>) => ['metrics', 'queryRange', params] as const,
+    traffic: (hours: number) => ['metrics', 'traffic', hours] as const,
+    latency: (hours: number) => ['metrics', 'latency', hours] as const,
   },
 };
 
@@ -365,5 +378,144 @@ export function useDeleteCfSubscription() {
       qc.invalidateQueries({ queryKey: ['cf', 'members'] });
       qc.invalidateQueries({ queryKey: ['cf', 'member'] });
     },
+  });
+}
+
+// ============================================================
+// Metrics
+// ============================================================
+
+// — Queries: Rules —
+
+export function useMetricsRules(params?: { page?: number; page_size?: number; enabled?: boolean }) {
+  return useQuery({
+    queryKey: qk.metrics.rules(params),
+    queryFn: () => metricsApi.listRules(params),
+  });
+}
+
+export function useMetricsRule(id: number | null) {
+  return useQuery({
+    queryKey: qk.metrics.rule(id!),
+    queryFn: () => metricsApi.getRule(id!),
+    enabled: !!id,
+  });
+}
+
+// — Mutations: Rules —
+
+export function useCreateMetricRule() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: MetricAlertRuleCreate) => metricsApi.createRule(data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['metrics', 'rules'] });
+    },
+  });
+}
+
+export function useUpdateMetricRule() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: MetricAlertRuleUpdate }) =>
+      metricsApi.updateRule(id, data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['metrics', 'rules'] });
+      qc.invalidateQueries({ queryKey: ['metrics', 'rule'] });
+    },
+  });
+}
+
+export function useDeleteMetricRule() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => metricsApi.deleteRule(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['metrics', 'rules'] });
+    },
+  });
+}
+
+export function useToggleMetricRule() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => metricsApi.toggleRule(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['metrics', 'rules'] });
+    },
+  });
+}
+
+// — Queries: Events —
+
+export function useMetricsEvents(params?: { page?: number; page_size?: number; rule_id?: number; state?: string }) {
+  return useQuery({
+    queryKey: qk.metrics.events(params),
+    queryFn: () => metricsApi.listEvents(params),
+  });
+}
+
+// — Queries: Dashboard —
+
+export function useMetricsOverview() {
+  return useQuery({
+    queryKey: qk.metrics.overview,
+    queryFn: () => metricsApi.getOverview(),
+    refetchInterval: 10_000,
+  });
+}
+
+export function useMetricsTraffic(hours: number = 1) {
+  return useQuery({
+    queryKey: qk.metrics.traffic(hours),
+    queryFn: () => metricsApi.getTraffic(hours),
+    refetchInterval: 10_000,
+  });
+}
+
+export function useMetricsLatency(hours: number = 1) {
+  return useQuery({
+    queryKey: qk.metrics.latency(hours),
+    queryFn: () => metricsApi.getLatency(hours),
+    refetchInterval: 10_000,
+  });
+}
+
+// — Queries: Pipeline —
+
+export function useMetricsPipelineStats() {
+  return useQuery({
+    queryKey: qk.metrics.pipeline,
+    queryFn: () => metricsApi.getPipelineStats(),
+    refetchInterval: 5_000,
+  });
+}
+
+export function useScalePipeline() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { producers?: number; consumers?: number }) =>
+      metricsApi.scalePipeline(data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.metrics.pipeline });
+    },
+  });
+}
+
+// — Queries: PromQL Explorer —
+
+export function useMetricQuery(query: string | null) {
+  return useQuery({
+    queryKey: qk.metrics.query(query || ''),
+    queryFn: () => metricsApi.query(query!),
+    enabled: !!query,
+  });
+}
+
+export function useMetricQueryRange(params: { query: string; start: string; end: string; step: string } | null) {
+  return useQuery({
+    queryKey: qk.metrics.queryRange(params || {}),
+    queryFn: () => metricsApi.queryRange(params!),
+    enabled: !!params && !!params.query,
   });
 }

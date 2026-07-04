@@ -18,4 +18,12 @@ describe('query keys', () => {
   it('different search produces different keys', () => {
     expect(qk.keys(1, 'a')).not.toEqual(qk.keys(1, 'b'))
   })
+
+  it('qk.metrics.rules encodes params', () => {
+    expect(qk.metrics.rules({ enabled: true })).toEqual(['metrics', 'rules', { enabled: true }])
+  })
+
+  it('qk.metrics.query encodes query string', () => {
+    expect(qk.metrics.query('up')).toEqual(['metrics', 'query', 'up'])
+  })
 })

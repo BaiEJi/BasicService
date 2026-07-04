@@ -1,4 +1,4 @@
-import { LayoutDashboard, Database, Users, Settings, Crown, Gauge, UserCog, BarChart3 } from 'lucide-react'
+import { LayoutDashboard, Database, Users, Settings, Crown, Gauge, UserCog, BarChart3, Activity, Search, Bell, History } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 export interface NavItem {
@@ -23,6 +23,17 @@ export const navItems: NavItem[] = [
       { path: '/crownflow/members', name: '会员管理', icon: UserCog },
       { path: '/crownflow/statistics', name: '统计图表', icon: BarChart3 },
       { path: '/crownflow/settings', name: '设置', icon: Settings },
+    ],
+  },
+  {
+    path: '/metrics',
+    name: '指标监控',
+    icon: Activity,
+    children: [
+      { path: '/metrics/overview', name: '概览', icon: Gauge },
+      { path: '/metrics/dashboards', name: '查询探索', icon: Search },
+      { path: '/metrics/alerts', name: '告警规则', icon: Bell },
+      { path: '/metrics/history', name: '告警历史', icon: History },
     ],
   },
 ]

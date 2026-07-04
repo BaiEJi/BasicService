@@ -33,6 +33,15 @@ import type {
   CfCategorySummary,
   CfTrend,
   CfReminderList,
+  MetricAlertRule,
+  MetricAlertRuleCreate,
+  MetricAlertRuleUpdate,
+  MetricAlertRuleList,
+  MetricAlertEventList,
+  MetricQueryResponse,
+  MetricDashboardOverview,
+  MetricPipelineStats,
+  MetricRuleState,
 } from '@/types';
 import { useAuthStore } from '@/stores/auth';
 
@@ -229,6 +238,56 @@ export const crownFlowApi = {
     api.get<CfReminderList>('/api/crownflow/v1/reminders/upcoming').then((r) => r.data),
   getAllReminders: (): Promise<CfReminderList> =>
     api.get<CfReminderList>('/api/crownflow/v1/reminders/all').then((r) => r.data),
+};
+
+// ============================================================
+// Metrics API
+// ============================================================
+
+export const metricsApi = {
+  // Rules CRUD
+  listRules: (params?: { page?: number; page_size?: number; enabled?: boolean }): Promise<MetricAlertRuleList> =>
+    api.get<MetricAlertRuleList>('/api/metrics/v1/rules', { params }).then((r) => r.data),
+  getRule: (id: number): Promise<MetricAlertRule> =>
+    api.get<MetricAlertRule>(`/api/metrics/v1/rules/${id}`).then((r) => r.data),
+  createRule: (data: MetricAlertRuleCreate): Promise<MetricAlertRule> =>
+    api.post<MetricAlertRule>('/api/metrics/v1/rules', data).then((r) => r.data),
+  updateRule: (id: number, data: MetricAlertRuleUpdate): Promise<MetricAlertRule> =>
+    api.put<MetricAlertRule>(`/api/metrics/v1/rules/${id}`, data).then((r) => r.data),
+  deleteRule: (id: number): Promise<void> =>
+    api.delete(`/api/metrics/v1/rules/${id}`).then((r) => r.data),
+  toggleRule: (id: number): Promise<MetricAlertRule> =>
+    api.patch<MetricAlertRule>(`/api/metrics/v1/rules/${id}/toggle`).then((r) => r.data),
+  getRuleState: (id: number): Promise<MetricRuleState> =>
+    api.get<MetricRuleState>(`/api/metrics/v1/rules/${id}/state`).then((r) => r.data),
+
+  // Events
+  listEvents: (params?: { page?: number; page_size?: number; rule_id?: number; state?: string }): Promise<MetricAlertEventList> =>
+    api.get<MetricAlertEventList>('/api/metrics/v1/events', { params }).then((r) => r.data),
+
+  // Pipeline
+  getPipelineStats: (): Promise<MetricPipelineStats> =>
+    api.get<MetricPipelineStats>('/api/metrics/v1/pipeline/stats').then((r) => r.data),
+  scalePipeline: (data: { producers?: number; consumers?: number }): Promise<{ ok: boolean }> =>
+    api.post<{ ok: boolean }>('/api/metrics/v1/pipeline/scale', data).then((r) => r.data),
+
+  // Query
+  query: (query: string): Promise<MetricQueryResponse> =>
+    api.post<MetricQueryResponse>('/api/metrics/v1/query', { query }).then((r) => r.data),
+  queryRange: (data: { query: string; start: string; end: string; step: string }): Promise<MetricQueryResponse> =>
+    api.post<MetricQueryResponse>('/api/metrics/v1/query_range', data).then((r) => r.data),
+  labelValues: (label: string): Promise<{ values: string[] }> =>
+    api.get<{ values: string[] }>(`/api/metrics/v1/labels/${label}/values`).then((r) => r.data),
+  metricNames: (): Promise<{ values: string[] }> =>
+    api.get<{ values: string[] }>('/api/metrics/v1/metric_names').then((r) => r.data),
+
+  // Dashboard
+  getOverview: (): Promise<MetricDashboardOverview> =>
+    api.get<MetricDashboardOverview>('/api/metrics/v1/dashboard/overview').then((r) => r.data),
+  getTraffic: (hours?: number): Promise<MetricQueryResponse> =>
+    api.get<MetricQueryResponse>('/api/metrics/v1/dashboard/traffic', { params: { hours } }).then((r) => r.data),
+  getLatency: (hours?: number): Promise<MetricQueryResponse> =>
+    api.get<MetricQueryResponse>('/api/metrics/v1/dashboard/latency', { params: { hours } }).then((r) => r.data),
 };
 
 export default api;

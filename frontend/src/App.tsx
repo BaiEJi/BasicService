@@ -16,6 +16,10 @@ const CrownFlowMembers = lazy(() => import('@/pages/crownflow/Members'))
 const CrownFlowMemberDetail = lazy(() => import('@/pages/crownflow/MemberDetail'))
 const CrownFlowStatistics = lazy(() => import('@/pages/crownflow/Statistics'))
 const CrownFlowSettings = lazy(() => import('@/pages/crownflow/Settings'))
+const MetricsOverview = lazy(() => import('@/pages/metrics/Overview'))
+const MetricsDashboards = lazy(() => import('@/pages/metrics/Dashboards'))
+const MetricsAlerts = lazy(() => import('@/pages/metrics/Alerts'))
+const MetricsHistory = lazy(() => import('@/pages/metrics/History'))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -89,6 +93,10 @@ function App() {
                       <Route path="/crownflow/members/:id" element={<CrownFlowMemberDetail />} />
                       <Route path="/crownflow/statistics" element={<CrownFlowStatistics />} />
                       <Route path="/crownflow/settings" element={<CrownFlowSettings />} />
+                      <Route path="/metrics/overview" element={<MetricsOverview />} />
+                      <Route path="/metrics/dashboards" element={<MetricsDashboards />} />
+                      <Route path="/metrics/alerts" element={<MetricsAlerts />} />
+                      <Route path="/metrics/history" element={<MetricsHistory />} />
                     </Route>
                   </Routes>
                 </UserHydrator>
