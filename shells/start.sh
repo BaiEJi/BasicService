@@ -12,6 +12,7 @@ cd "$PROJECT_ROOT/backend"
 setsid env -u ALL_PROXY -u all_proxy -u HTTP_PROXY -u http_proxy -u HTTPS_PROXY -u https_proxy \
     nohup /home/lizy/miniconda3/envs/basic/bin/uvicorn app.main:app \
     --host 0.0.0.0 --port 60661 \
+    --no-access-log \
     > "$PID_DIR/backend.log" 2>&1 &
 BACKEND_PID=$!
 echo $BACKEND_PID > "$PID_DIR/backend.pid"

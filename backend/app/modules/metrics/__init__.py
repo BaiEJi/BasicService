@@ -10,6 +10,7 @@ from app.modules.metrics.api import (
     rules_router,
 )
 from app.modules.metrics.dashboard import dashboard_router
+from app.modules.metrics.dashboards import dashboards_router, panels_router
 from app.modules.metrics.query import query_router
 
 __all__ = [
@@ -18,4 +19,6 @@ __all__ = [
     "pipeline_router",
     "query_router",
     "dashboard_router",
+    "dashboards_router",
+    "panels_router",
 ]

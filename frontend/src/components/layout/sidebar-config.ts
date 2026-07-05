@@ -1,4 +1,4 @@
-import { LayoutDashboard, Database, Users, Settings, Crown, Gauge, UserCog, BarChart3, Activity, Search, Bell, History } from 'lucide-react'
+import { LayoutDashboard, Database, Users, Settings, Crown, Gauge, UserCog, BarChart3, Activity, Bell, History, Compass, HardDrive, Send, Mail } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 export interface NavItem {
@@ -12,6 +12,7 @@ export interface NavItem {
 export const navItems: NavItem[] = [
   { path: '/dashboard', name: 'Dashboard', icon: LayoutDashboard },
   { path: '/kvstore', name: 'KV存储', icon: Database },
+  { path: '/files', name: '文件存储', icon: HardDrive },
   { path: '/users', name: '用户管理', icon: Users, adminOnly: true },
   { path: '/settings', name: '设置', icon: Settings },
   {
@@ -31,9 +32,18 @@ export const navItems: NavItem[] = [
     icon: Activity,
     children: [
       { path: '/metrics/overview', name: '概览', icon: Gauge },
-      { path: '/metrics/dashboards', name: '查询探索', icon: Search },
+      { path: '/metrics/dashboards', name: '监控大盘', icon: LayoutDashboard },
+      { path: '/metrics/explorer', name: '指标浏览', icon: Compass },
       { path: '/metrics/alerts', name: '告警规则', icon: Bell },
       { path: '/metrics/history', name: '告警历史', icon: History },
+    ],
+  },
+  {
+    path: '/notification',
+    name: '通知发送',
+    icon: Send,
+    children: [
+      { path: '/notification/email', name: '邮件发送', icon: Mail },
     ],
   },
 ]

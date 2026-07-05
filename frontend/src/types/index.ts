@@ -385,3 +385,133 @@ export interface MetricRuleState {
   rule_name: string;
   state: 'ok' | 'pending' | 'firing';
 }
+
+// ============================================================
+// Metrics Dashboard & Panel
+// ============================================================
+
+export interface MetricPanel {
+  id: number;
+  dashboard_id: number;
+  title: string;
+  query: string;
+  chart_type: 'line' | 'area' | 'bar' | 'stat';
+  position: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MetricDashboard {
+  id: number;
+  name: string;
+  description: string | null;
+  time_range: string;
+  step: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MetricDashboardDetail extends MetricDashboard {
+  panels: MetricPanel[];
+}
+
+export interface MetricDashboardCreate {
+  name: string;
+  description?: string;
+  time_range?: string;
+  step?: string;
+}
+
+export interface MetricDashboardUpdate {
+  name?: string;
+  description?: string;
+  time_range?: string;
+  step?: string;
+}
+
+export interface MetricPanelCreate {
+  title: string;
+  query: string;
+  chart_type?: 'line' | 'area' | 'bar' | 'stat';
+  position?: number;
+}
+
+export interface MetricPanelUpdate {
+  title?: string;
+  query?: string;
+  chart_type?: 'line' | 'area' | 'bar' | 'stat';
+  position?: number;
+}
+
+// ============================================================
+// Storage
+// ============================================================
+
+export interface FileEntry {
+  id: number;
+  user_id: number;
+  storage_key: string;
+  filename: string;
+  content_type: string | null;
+  size: number;
+  description: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FileUpdate {
+  filename?: string;
+  description?: string;
+}
+
+export interface FileListResponse {
+  items: FileEntry[];
+  total: number;
+}
+
+export interface FileQuota {
+  used: number;
+  limit: number;
+  file_count: number;
+}
+
+// ============================================================
+// Notification — Email
+// ============================================================
+
+export type EmailContentType = 'text/plain' | 'text/html';
+export type EmailStatus = 'pending' | 'sent' | 'failed';
+
+/** 邮件发送日志实体。 */
+export interface EmailLog {
+  id: number;
+  to_recipients: string[];
+  cc_recipients: string[] | null;
+  bcc_recipients: string[] | null;
+  subject: string;
+  body: string;
+  content_type: EmailContentType;
+  status: EmailStatus;
+  message_id: string | null;
+  error: string | null;
+  sent_by: number;
+  sent_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** 发送邮件请求。 */
+export interface EmailSendRequest {
+  to: string[];
+  cc?: string[];
+  bcc?: string[];
+  subject: string;
+  body: string;
+  content_type?: EmailContentType;
+}
+
+/** 邮件日志列表响应。 */
+export interface EmailListResponse {
+  items: EmailLog[];
+  total: number;
+}

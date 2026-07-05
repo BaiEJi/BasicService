@@ -52,8 +52,38 @@ def upgrade() -> None:
     )
     op.create_index('ix_metrics_alert_events_rule_id', 'metrics_alert_events', ['rule_id'])
 
+    op.create_table(
+        'metrics_dashboards',
+        sa.Column('id', sa.Integer(), autoincrement=True, nullable=False),
+        sa.Column('name', sa.String(100), nullable=False),
+        sa.Column('description', sa.String(500), nullable=True),
+        sa.Column('time_range', sa.String(10), nullable=False, server_default='1h'),
+        sa.Column('step', sa.String(10), nullable=False, server_default='1m'),
+        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.PrimaryKeyConstraint('id'),
+        sa.UniqueConstraint('name', name='uq_metrics_dashboard_name'),
+    )
+
+    op.create_table(
+        'metrics_panels',
+        sa.Column('id', sa.Integer(), autoincrement=True, nullable=False),
+        sa.Column('dashboard_id', sa.Integer(), nullable=False),
+        sa.Column('title', sa.String(100), nullable=False),
+        sa.Column('query', sa.Text(), nullable=False),
+        sa.Column('chart_type', sa.String(10), nullable=False, server_default='line'),
+        sa.Column('position', sa.Integer(), nullable=False, server_default='0'),
+        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.PrimaryKeyConstraint('id'),
+    )
+    op.create_index('ix_metrics_panels_dashboard_id', 'metrics_panels', ['dashboard_id'])
+
 
 def downgrade() -> None:
+    op.drop_index('ix_metrics_panels_dashboard_id', table_name='metrics_panels')
+    op.drop_table('metrics_panels')
+    op.drop_table('metrics_dashboards')
     op.drop_index('ix_metrics_alert_events_rule_id', table_name='metrics_alert_events')
     op.drop_table('metrics_alert_events')
     op.drop_table('metrics_alert_rules')

@@ -7,7 +7,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from basic_tool.metrics.models import ConsumerStats, ProducerStats
+from basic_tool.metric_consumer.models import ConsumerStats
+from basic_tool.metric_producer.models import ProducerStats
 
 pytestmark = pytest.mark.asyncio
 

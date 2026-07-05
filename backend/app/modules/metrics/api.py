@@ -210,7 +210,7 @@ async def get_rule_state(
     if alerter is None:
         return {"rule_id": rule.id, "rule_name": rule.name, "state": "ok"}
 
-    from basic_tool.metrics.models import AlertState
+    from basic_tool.metric_consumer.models import AlertState
 
     state = alerter.get_state(rule.name)
     return {"rule_id": rule.id, "rule_name": rule.name, "state": state.value}

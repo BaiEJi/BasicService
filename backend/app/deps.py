@@ -203,3 +203,69 @@ async def check_space_access_token(
         raise CommonErrors.RESOURCE_NOT_FOUND(resource="Space", resource_id=space_id)
     _check_space_access_core(space, token_user)
     return space, token_user
+
+
+# ====== Storage 文件访问与配额 ======
+
+
+async def check_file_access(
+    file_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> "File":
+    """校验当前用户对指定文件的访问权限。
+
+    权限规则：
+        - owner（file.user_id == current_user.id）→ 全权限
+        - admin → 全权限
+        - 其他 → 403（文件全部私有，无 public 分享）
+
+    Args:
+        file_id: 路径参数中的 File ID。
+        current_user: 已认证的当前用户。
+        db: 异步数据库会话。
+
+    Returns:
+        目标 File 对象。
+
+    Raises:
+        AppError(404): 文件不存在。
+        AppError(403): 无访问权限。
+    """
+    from app.modules.storage.models import File
+
+    result = await db.execute(select(File).where(File.id == file_id))
+    file = result.scalar_one_or_none()
+    if file is None:
+        raise CommonErrors.RESOURCE_NOT_FOUND(resource="File", resource_id=file_id)
+    if file.user_id != current_user.id and current_user.role != "admin":
+        raise CommonErrors.ACCESS_FORBIDDEN(resource="File")
+    return file
+
+
+async def check_file_quota(user_id: int, new_size: int, db: AsyncSession) -> None:
+    """检查用户上传 new_size 字节后是否超出总配额。
+
+    Args:
+        user_id: 目标用户 ID。
+        new_size: 待上传文件大小（字节）。
+        db: 异步数据库会话。
+
+    Raises:
+        AppError(429): 配额超限，context 包含 used/limit/requested。
+    """
+    from app.modules.storage.models import File
+    from app.config import settings
+
+    result = await db.execute(
+        select(func.coalesce(func.sum(File.size), 0)).where(File.user_id == user_id)
+    )
+    used = result.scalar_one()
+    limit = settings.storage_user_quota
+    if used + new_size > limit:
+        raise AppError(
+            "QUOTA_EXCEEDED",
+            f"存储配额不足（已用 {used}，请求 {new_size}，上限 {limit}）",
+            429,
+            context={"used": used, "requested": new_size, "limit": limit},
+        )

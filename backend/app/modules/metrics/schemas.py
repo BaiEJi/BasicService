@@ -199,3 +199,81 @@ class RuleStateResponse(BaseModel):
     rule_id: int
     rule_name: str
     state: str
+
+
+# ============================================================
+# Dashboard & Panel
+# ============================================================
+
+ChartType = Literal["line", "area", "bar", "stat"]
+
+
+class PanelCreate(BaseModel):
+    """创建 Panel 请求。"""
+
+    title: str
+    query: str
+    chart_type: ChartType = "line"
+    position: int = 0
+
+
+class PanelUpdate(BaseModel):
+    """更新 Panel 请求。"""
+
+    title: str | None = None
+    query: str | None = None
+    chart_type: ChartType | None = None
+    position: int | None = None
+
+
+class PanelResponse(BaseModel):
+    """Panel 响应。"""
+
+    id: int
+    dashboard_id: int
+    title: str
+    query: str
+    chart_type: str
+    position: int
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class DashboardCreate(BaseModel):
+    """创建大盘请求。"""
+
+    name: str
+    description: str | None = None
+    time_range: str = "1h"
+    step: str = "1m"
+
+
+class DashboardUpdate(BaseModel):
+    """更新大盘请求。"""
+
+    name: str | None = None
+    description: str | None = None
+    time_range: str | None = None
+    step: str | None = None
+
+
+class DashboardResponse(BaseModel):
+    """大盘响应（不含 panels）。"""
+
+    id: int
+    name: str
+    description: str | None
+    time_range: str
+    step: str
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class DashboardDetailResponse(DashboardResponse):
+    """大盘详情响应（含 panels 列表）。"""
+
+    panels: list[PanelResponse]

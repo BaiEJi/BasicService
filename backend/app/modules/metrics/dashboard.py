@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app.deps import get_current_user
 from app.modules.metrics.schemas import DashboardOverviewResponse, DashboardTrendResponse, SeriesData
-from basic_tool.metrics.models import TimeRange
+from basic_tool.metric_consumer.models import TimeRange
 
 dashboard_router = APIRouter(prefix="/api/metrics/v1/dashboard", tags=["metrics-dashboard"])
 

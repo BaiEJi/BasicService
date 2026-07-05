@@ -13,7 +13,7 @@ from sqlalchemy import select
 
 from app.database import async_session
 from app.modules.metrics.models import AlertEvent, AlertRule
-from basic_tool.metrics.models import AlertRule as SdkAlertRule
+from basic_tool.metric_consumer.models import AlertRule as SdkAlertRule
 
 
 def _rule_to_sdk(rule: AlertRule) -> SdkAlertRule:

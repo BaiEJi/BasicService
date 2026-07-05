@@ -29,6 +29,8 @@ from app.database import Base  # noqa: E402
 from app.modules.kvstore.models import KvEntry, Space  # noqa: E402,F401
 from app.modules.user.models import User  # noqa: E402,F401
 from app.modules.metrics.models import AlertEvent, AlertRule  # noqa: E402,F401
+from app.modules.notification.models import EmailLog  # noqa: E402,F401
+from app.modules.storage.models import File  # noqa: E402,F401
 
 config = context.config
 if config.config_file_name is not None:

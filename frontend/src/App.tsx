@@ -9,6 +9,7 @@ import { useMe } from '@/hooks/queries'
 const Dashboard = lazy(() => import('@/pages/Dashboard'))
 const KvStore = lazy(() => import('@/pages/KvStore'))
 const SpaceDetail = lazy(() => import('@/pages/SpaceDetail'))
+const Files = lazy(() => import('@/pages/Files'))
 const Settings = lazy(() => import('@/pages/Settings'))
 const Users = lazy(() => import('@/pages/Users'))
 const CrownFlowOverview = lazy(() => import('@/pages/crownflow/Overview'))
@@ -18,8 +19,11 @@ const CrownFlowStatistics = lazy(() => import('@/pages/crownflow/Statistics'))
 const CrownFlowSettings = lazy(() => import('@/pages/crownflow/Settings'))
 const MetricsOverview = lazy(() => import('@/pages/metrics/Overview'))
 const MetricsDashboards = lazy(() => import('@/pages/metrics/Dashboards'))
+const MetricsDashboardView = lazy(() => import('@/pages/metrics/DashboardView'))
+const MetricsExplorer = lazy(() => import('@/pages/metrics/Explorer'))
 const MetricsAlerts = lazy(() => import('@/pages/metrics/Alerts'))
 const MetricsHistory = lazy(() => import('@/pages/metrics/History'))
+const NotificationEmail = lazy(() => import('@/pages/notification/Email'))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -86,6 +90,7 @@ function App() {
                       <Route path="/dashboard" element={<Dashboard />} />
                       <Route path="/kvstore" element={<KvStore />} />
                       <Route path="/kvstore/:sid" element={<SpaceDetail />} />
+                      <Route path="/files" element={<Files />} />
                       <Route path="/settings" element={<Settings />} />
                       <Route path="/users" element={<AdminRoute><Users /></AdminRoute>} />
                       <Route path="/crownflow/overview" element={<CrownFlowOverview />} />
@@ -95,8 +100,11 @@ function App() {
                       <Route path="/crownflow/settings" element={<CrownFlowSettings />} />
                       <Route path="/metrics/overview" element={<MetricsOverview />} />
                       <Route path="/metrics/dashboards" element={<MetricsDashboards />} />
+                      <Route path="/metrics/dashboards/:id" element={<MetricsDashboardView />} />
+                      <Route path="/metrics/explorer" element={<MetricsExplorer />} />
                       <Route path="/metrics/alerts" element={<MetricsAlerts />} />
                       <Route path="/metrics/history" element={<MetricsHistory />} />
+                      <Route path="/notification/email" element={<NotificationEmail />} />
                     </Route>
                   </Routes>
                 </UserHydrator>

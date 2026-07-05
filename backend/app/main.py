@@ -15,15 +15,18 @@ from loguru import logger
 from sqlalchemy import select
 
 from basic_tool.crypto.password import hash_password, verify_password
+from basic_tool.email import DryRunSender, EmailSender, SmtpSender
 from basic_tool.fastapi.app import create_app
-from basic_tool.metrics import (
+from basic_tool.http_client import HttpClient, HttpConfig
+from basic_tool.metric_consumer import (
     AlertEvaluator,
-    MetricsProducer,
     MetricsReader,
     MetricsWriter,
     StreamConsumer,
 )
+from basic_tool.metric_producer import MetricsProducer
 from basic_tool.redis.client import Cache
+from basic_tool.storage import Storage
 
 from app.config import settings
 from app.database import Base, async_session, engine
@@ -38,21 +41,46 @@ from app.modules.crownflow import (  # noqa: F401 — 确保模型注册到 Base
 )
 from app.modules.metrics import (  # noqa: F401 — 确保模型注册到 Base.metadata
     dashboard_router,
+    dashboards_router,
     events_router,
+    panels_router,
     pipeline_router,
     query_router,
     rules_router,
 )
+from app.modules.notification import emails_router  # noqa: F401 — 确保模型注册到 Base.metadata
+from app.modules.storage import files_router, quota_router  # noqa: F401 — 确保模型注册到 Base.metadata
 
 # ── 模块级对象创建（只存引用，不触发网络连接）──
-metrics_config = settings.to_metrics_config()
+producer_config = settings.to_producer_config()
+consumer_config = settings.to_consumer_config()
 cache = Cache(settings.to_redis_config())
 
-producer = MetricsProducer(metrics_config, cache)
-writer = MetricsWriter(metrics_config, cache=cache)
-consumer = StreamConsumer(metrics_config, cache, writer)
-reader = MetricsReader(metrics_config)
+# VM 专用 HttpClient（metrics=None 避免反馈循环）
+vm_http = HttpClient(HttpConfig(base_url=settings.vm_url, metrics=None, log_requests=False))
+
+producer = MetricsProducer(producer_config, cache)
+writer = MetricsWriter(consumer_config, cache, vm_http)
+consumer = StreamConsumer(consumer_config, cache, writer)
+reader = MetricsReader(consumer_config, vm_http)
 alerter = AlertEvaluator()
+
+storage = Storage(settings.to_storage_config())
+
+# 邮件发送者：dry_run 模式用 DryRunSender（不真实发送）；SMTP 配置完整时
+# 用 SmtpSender；两者都未配置时为 None，通知端点将返回 503。
+# SmtpSender 仅保存配置，不在构造时建连；首次 send 时由 SDK 懒连接。
+email_sender: EmailSender | None = None
+if settings.email_dry_run:
+    email_sender = DryRunSender()
+    logger.info("邮件发送器：DryRunSender（测试模式）")
+elif settings.email_enabled:
+    email_sender = SmtpSender(settings.to_email_config())
+    logger.info(
+        "邮件发送器：SmtpSender | host={} port={}",
+        settings.smtp_host,
+        settings.smtp_port,
+    )
 
 config = settings.to_fastapi_config(metrics=producer)
 
@@ -118,10 +146,17 @@ async def lifespan(app):
     await init_db()
     await ensure_admin()
 
-    await writer.init()
+    await storage.init()
+    app.state.storage = storage
+
+    # EmailSender 不需要显式 init（SmtpSender 首次 send 时懒连接，
+    # DryRunSender 无状态）。仅在已创建时挂到 app.state 供路由读取。
+    if email_sender is not None:
+        app.state.email_sender = email_sender
+
+    await vm_http.init()
     await producer.init()
     await consumer.init()
-    await reader.init()
 
     app.state.producer = producer
     app.state.consumer = consumer
@@ -147,8 +182,14 @@ async def lifespan(app):
 
     await consumer.close()
     await producer.close()
-    await writer.close()
-    await reader.close()
+    await vm_http.close()
+    await storage.close()
+
+    # SmtpSender 需要 close 释放持久连接；DryRunSender 无 close 必需，
+    # 但 SDK 提供同名方法，安全调用。
+    if email_sender is not None and hasattr(email_sender, "close"):
+        await email_sender.close()
+
     logger.info("Metrics 管道已关闭")
 
 
@@ -172,6 +213,11 @@ app = create_app(
         pipeline_router,
         query_router,
         dashboard_router,
+        dashboards_router,
+        panels_router,
+        files_router,
+        quota_router,
+        emails_router,
     ],
     extra_lifespan=lifespan,
 )

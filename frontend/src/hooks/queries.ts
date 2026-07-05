@@ -7,7 +7,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { userApi, spaceApi, kvApi, crownFlowApi, metricsApi } from '@/services/api';
+import { userApi, spaceApi, kvApi, crownFlowApi, metricsApi, fileApi, emailApi } from '@/services/api';
 import type {
   User,
   UserCreate,
@@ -26,6 +26,12 @@ import type {
   CfSubscriptionUpdate,
   MetricAlertRuleCreate,
   MetricAlertRuleUpdate,
+  MetricDashboardCreate,
+  MetricDashboardUpdate,
+  MetricPanelCreate,
+  MetricPanelUpdate,
+  FileUpdate,
+  EmailSendRequest,
 } from '@/types';
 
 // —— Query Key 约定 ——
@@ -57,6 +63,22 @@ export const qk = {
     queryRange: (params: Record<string, unknown>) => ['metrics', 'queryRange', params] as const,
     traffic: (hours: number) => ['metrics', 'traffic', hours] as const,
     latency: (hours: number) => ['metrics', 'latency', hours] as const,
+    dashboards: ['metrics', 'dashboards'] as const,
+    dashboard: (id: number) => ['metrics', 'dashboard', id] as const,
+    metricValue: (name: string) => ['metrics', 'metricValue', name] as const,
+    metricSeries: (name: string) => ['metrics', 'metricSeries', name] as const,
+    metricLabels: (name: string) => ['metrics', 'metricLabels', name] as const,
+    allLabels: ['metrics', 'allLabels'] as const,
+    allMetricNames: ['metrics', 'allMetricNames'] as const,
+  },
+  storage: {
+    files: (params?: Record<string, unknown>) => ['storage', 'files', params] as const,
+    quota: ['storage', 'quota'] as const,
+  },
+  notification: {
+    emails: (params?: Record<string, unknown>) =>
+      ['notification', 'emails', params] as const,
+    email: (id: number) => ['notification', 'email', id] as const,
   },
 };
 
@@ -517,5 +539,235 @@ export function useMetricQueryRange(params: { query: string; start: string; end:
     queryKey: qk.metrics.queryRange(params || {}),
     queryFn: () => metricsApi.queryRange(params!),
     enabled: !!params && !!params.query,
+  });
+}
+
+// — Queries: Metric Metadata —
+
+export function useAllMetricNames() {
+  return useQuery({
+    queryKey: qk.metrics.allMetricNames,
+    queryFn: () => metricsApi.metricNames(),
+  });
+}
+
+export function useAllLabels() {
+  return useQuery({
+    queryKey: qk.metrics.allLabels,
+    queryFn: () => metricsApi.getAllLabels(),
+  });
+}
+
+export function useMetricValue(name: string | null) {
+  return useQuery({
+    queryKey: qk.metrics.metricValue(name || ''),
+    queryFn: () => metricsApi.getMetricValue(name!),
+    enabled: !!name,
+  });
+}
+
+export function useMetricSeries(name: string | null) {
+  return useQuery({
+    queryKey: qk.metrics.metricSeries(name || ''),
+    queryFn: () => metricsApi.getMetricSeries(name!),
+    enabled: !!name,
+  });
+}
+
+export function useMetricLabelKeys(name: string | null) {
+  return useQuery({
+    queryKey: qk.metrics.metricLabels(name || ''),
+    queryFn: () => metricsApi.getMetricLabels(name!),
+    enabled: !!name,
+  });
+}
+
+// — Queries: Custom Dashboards —
+
+export function useDashboards() {
+  return useQuery({
+    queryKey: qk.metrics.dashboards,
+    queryFn: () => metricsApi.listDashboards(),
+  });
+}
+
+export function useDashboard(id: number | null) {
+  return useQuery({
+    queryKey: qk.metrics.dashboard(id!),
+    queryFn: () => metricsApi.getDashboard(id!),
+    enabled: !!id,
+  });
+}
+
+export function useCreateDashboard() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: MetricDashboardCreate) => metricsApi.createDashboard(data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.metrics.dashboards });
+    },
+  });
+}
+
+export function useUpdateDashboard() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: MetricDashboardUpdate }) =>
+      metricsApi.updateDashboard(id, data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.metrics.dashboards });
+      qc.invalidateQueries({ queryKey: ['metrics', 'dashboard'] });
+    },
+  });
+}
+
+export function useDeleteDashboard() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => metricsApi.deleteDashboard(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.metrics.dashboards });
+    },
+  });
+}
+
+export function useCreatePanel() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ dashboardId, data }: { dashboardId: number; data: MetricPanelCreate }) =>
+      metricsApi.createPanel(dashboardId, data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['metrics', 'dashboard'] });
+    },
+  });
+}
+
+export function useUpdatePanel() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: MetricPanelUpdate }) =>
+      metricsApi.updatePanel(id, data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['metrics', 'dashboard'] });
+    },
+  });
+}
+
+export function useDeletePanel() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => metricsApi.deletePanel(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['metrics', 'dashboard'] });
+    },
+  });
+}
+
+// —— Storage 文件存储 ——
+
+/** 文件列表（支持搜索 + 分页）。 */
+export function useFiles(params?: { search?: string; page?: number; page_size?: number }) {
+  return useQuery({
+    queryKey: qk.storage.files(params),
+    queryFn: () => fileApi.list(params),
+  });
+}
+
+/** 当前用户配额用量。 */
+export function useFileQuota() {
+  return useQuery({
+    queryKey: qk.storage.quota,
+    queryFn: () => fileApi.getQuota(),
+  });
+}
+
+/** 上传文件。 */
+export function useUploadFile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ file, description }: { file: Blob; description?: string }) =>
+      fileApi.upload(file, description),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['storage'] });
+    },
+  });
+}
+
+/** 重命名 / 改描述。 */
+export function useUpdateFile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: FileUpdate }) =>
+      fileApi.update(id, data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['storage'] });
+    },
+  });
+}
+
+/** 删除文件。 */
+export function useDeleteFile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => fileApi.delete(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['storage'] });
+    },
+  });
+}
+
+// —— Notification 邮件发送 ——
+
+/** 邮件日志列表（分页 + status 过滤）。 */
+export function useEmails(params?: {
+  page?: number;
+  page_size?: number;
+  status?: 'pending' | 'sent' | 'failed';
+}) {
+  return useQuery({
+    queryKey: qk.notification.emails(params),
+    queryFn: () => emailApi.list(params),
+  });
+}
+
+/** 单条邮件日志详情。 */
+export function useEmail(id: number | null) {
+  return useQuery({
+    queryKey: qk.notification.email(id!),
+    queryFn: () => emailApi.get(id!),
+    enabled: id != null,
+  });
+}
+
+/** 发送邮件。成功后失效列表。 */
+export function useSendEmail() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: EmailSendRequest) => emailApi.send(data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['notification', 'emails'] });
+    },
+  });
+}
+
+/** 重发邮件。成功后失效列表。 */
+export function useResendEmail() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => emailApi.resend(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['notification', 'emails'] });
+    },
+  });
+}
+
+/** 删除邮件日志（仅 admin）。 */
+export function useDeleteEmail() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => emailApi.delete(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['notification', 'emails'] });
+    },
   });
 }

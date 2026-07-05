@@ -42,6 +42,20 @@ import type {
   MetricDashboardOverview,
   MetricPipelineStats,
   MetricRuleState,
+  MetricDashboard,
+  MetricDashboardDetail,
+  MetricDashboardCreate,
+  MetricDashboardUpdate,
+  MetricPanel,
+  MetricPanelCreate,
+  MetricPanelUpdate,
+  FileEntry,
+  FileUpdate,
+  FileListResponse,
+  FileQuota,
+  EmailLog,
+  EmailSendRequest,
+  EmailListResponse,
 } from '@/types';
 import { useAuthStore } from '@/stores/auth';
 
@@ -288,6 +302,112 @@ export const metricsApi = {
     api.get<MetricQueryResponse>('/api/metrics/v1/dashboard/traffic', { params: { hours } }).then((r) => r.data),
   getLatency: (hours?: number): Promise<MetricQueryResponse> =>
     api.get<MetricQueryResponse>('/api/metrics/v1/dashboard/latency', { params: { hours } }).then((r) => r.data),
+
+  // Metric metadata
+  getAllLabels: (): Promise<{ values: string[] }> =>
+    api.get<{ values: string[] }>('/api/metrics/v1/labels').then((r) => r.data),
+  getMetricSeries: (metricName: string): Promise<{ series: Record<string, string>[] }> =>
+    api.get<{ series: Record<string, string>[] }>(`/api/metrics/v1/metrics/${encodeURIComponent(metricName)}/series`).then((r) => r.data),
+  getMetricValue: (metricName: string): Promise<{ results: { metric: Record<string, string>; value: [number, string] }[] }> =>
+    api.get<{ results: { metric: Record<string, string>; value: [number, string] }[] }>(`/api/metrics/v1/metrics/${encodeURIComponent(metricName)}/value`).then((r) => r.data),
+  getMetricLabels: (metricName: string): Promise<{ values: string[] }> =>
+    api.get<{ values: string[] }>(`/api/metrics/v1/metrics/${encodeURIComponent(metricName)}/labels`).then((r) => r.data),
+
+  // Custom Dashboards
+  listDashboards: (): Promise<MetricDashboard[]> =>
+    api.get<MetricDashboard[]>('/api/metrics/v1/dashboards').then((r) => r.data),
+  getDashboard: (id: number): Promise<MetricDashboardDetail> =>
+    api.get<MetricDashboardDetail>(`/api/metrics/v1/dashboards/${id}`).then((r) => r.data),
+  createDashboard: (data: MetricDashboardCreate): Promise<MetricDashboard> =>
+    api.post<MetricDashboard>('/api/metrics/v1/dashboards', data).then((r) => r.data),
+  updateDashboard: (id: number, data: MetricDashboardUpdate): Promise<MetricDashboard> =>
+    api.put<MetricDashboard>(`/api/metrics/v1/dashboards/${id}`, data).then((r) => r.data),
+  deleteDashboard: (id: number): Promise<void> =>
+    api.delete(`/api/metrics/v1/dashboards/${id}`).then((r) => r.data),
+
+  // Panels
+  createPanel: (dashboardId: number, data: MetricPanelCreate): Promise<MetricPanel> =>
+    api.post<MetricPanel>('/api/metrics/v1/panels', data, { params: { dashboard_id: dashboardId } }).then((r) => r.data),
+  updatePanel: (id: number, data: MetricPanelUpdate): Promise<MetricPanel> =>
+    api.put<MetricPanel>(`/api/metrics/v1/panels/${id}`, data).then((r) => r.data),
+  deletePanel: (id: number): Promise<void> =>
+    api.delete(`/api/metrics/v1/panels/${id}`).then((r) => r.data),
+};
+
+// ============================================================
+// Storage API
+// ============================================================
+
+export const fileApi = {
+  /** 列出文件（支持搜索 + 分页）。 */
+  list: (params?: {
+    search?: string;
+    page?: number;
+    page_size?: number;
+    user_id?: number;
+  }): Promise<FileListResponse> =>
+    api.get<FileListResponse>('/api/storage/v1/files', { params }).then((r) => r.data),
+  /** 上传文件（multipart/form-data）。 */
+  upload: (
+    file: Blob,
+    description?: string
+  ): Promise<FileEntry> => {
+    const form = new FormData();
+    form.append('file', file);
+    if (description) form.append('description', description);
+    return api
+      .post<FileEntry>('/api/storage/v1/files', form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      .then((r) => r.data);
+  },
+  /** 获取文件元信息。 */
+  get: (id: number): Promise<FileEntry> =>
+    api.get<FileEntry>(`/api/storage/v1/files/${id}`).then((r) => r.data),
+  /** 下载文件内容（返回 Blob）。 */
+  download: (id: number): Promise<Blob> =>
+    api
+      .get(`/api/storage/v1/files/${id}/download`, { responseType: 'blob' })
+      .then((r) => r.data),
+  /** 重命名 / 改描述。 */
+  update: (id: number, data: FileUpdate): Promise<FileEntry> =>
+    api.put<FileEntry>(`/api/storage/v1/files/${id}`, data).then((r) => r.data),
+  /** 删除文件。 */
+  delete: (id: number): Promise<void> =>
+    api.delete(`/api/storage/v1/files/${id}`).then(() => undefined),
+  /** 获取当前用户配额用量。 */
+  getQuota: (): Promise<FileQuota> =>
+    api.get<FileQuota>('/api/storage/v1/quota').then((r) => r.data),
+};
+
+// ============================================================
+// Notification — Email API
+// ============================================================
+
+export const emailApi = {
+  /** 发送一封邮件（写发送日志 + 调 SMTP/DryRun）。 */
+  send: (data: EmailSendRequest): Promise<EmailLog> =>
+    api.post<EmailLog>('/api/notification/v1/emails', data).then((r) => r.data),
+  /** 列出邮件发送日志（分页 + status 过滤，时间倒序）。 */
+  list: (params?: {
+    page?: number;
+    page_size?: number;
+    status?: 'pending' | 'sent' | 'failed';
+  }): Promise<EmailListResponse> =>
+    api
+      .get<EmailListResponse>('/api/notification/v1/emails', { params })
+      .then((r) => r.data),
+  /** 获取单条日志详情。 */
+  get: (id: number): Promise<EmailLog> =>
+    api.get<EmailLog>(`/api/notification/v1/emails/${id}`).then((r) => r.data),
+  /** 基于已有日志重发（生成新日志）。 */
+  resend: (id: number): Promise<EmailLog> =>
+    api
+      .post<EmailLog>(`/api/notification/v1/emails/${id}/resend`)
+      .then((r) => r.data),
+  /** 删除日志（仅 admin）。 */
+  delete: (id: number): Promise<void> =>
+    api.delete(`/api/notification/v1/emails/${id}`).then(() => undefined),
 };
 
 export default api;

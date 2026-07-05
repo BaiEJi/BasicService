@@ -5,10 +5,13 @@
 .env 提供，缺失即启动失败（fail-fast）。
 """
 
+from basic_tool.email.config import EmailConfig
 from basic_tool.fastapi.config import AuthConfig, CorsConfig, FastApiConfig
 from basic_tool.logger.config import LogConfig
-from basic_tool.metrics.config import MetricsConfig
+from basic_tool.metric_consumer.config import ConsumerConfig
+from basic_tool.metric_producer.config import ProducerConfig
 from basic_tool.redis.config import RedisConfig
+from basic_tool.storage.config import StorageConfig
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -56,6 +59,26 @@ class Settings(BaseSettings):
     # 告警评估
     metrics_alert_interval: float = 30.0
 
+    # Storage
+    storage_base_dir: str = "./uploads"
+    storage_url_prefix: str = ""
+    storage_max_file_size: int = 52428800
+    storage_user_quota: int = 1073741824
+
+    # Email / SMTP（通知发送模块）
+    # 留空时（host/username/password 同时为空）启动时跳过 sender 创建，
+    # 通知相关端点会返回 503。dry_run=true 时使用 DryRunSender 不真实发送。
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_sender: str = ""
+    smtp_sender_name: str = ""
+    smtp_use_tls: bool = True
+    smtp_use_ssl: bool = False
+    smtp_timeout: float = 30.0
+    email_dry_run: bool = False
+
     @property
     def database_url(self) -> str:
         return (
@@ -92,22 +115,59 @@ class Settings(BaseSettings):
             metrics=metrics,
         )
 
-    def to_metrics_config(self) -> MetricsConfig:
-        """构造 SDK MetricsConfig，复用 redis_url。"""
-        return MetricsConfig(
-            vm_url=self.vm_url,
+    def to_producer_config(self) -> ProducerConfig:
+        """构造 SDK ProducerConfig。"""
+        return ProducerConfig(
             stream_prefix="metrics",
             stream_source="basicservices",
             producer_workers=self.metrics_producer_workers,
             producer_batch_size=self.metrics_producer_batch_size,
             producer_flush_interval=self.metrics_producer_flush_interval,
+        )
+
+    def to_consumer_config(self) -> ConsumerConfig:
+        """构造 SDK ConsumerConfig。"""
+        return ConsumerConfig(
+            stream_prefix="metrics",
+            stream_source="basicservices",
             consumer_workers=self.metrics_consumer_workers,
             consumer_flush_timeout=self.metrics_consumer_flush_timeout,
-            alert_interval=self.metrics_alert_interval,
         )
 
     def to_redis_config(self) -> RedisConfig:
         return RedisConfig(url=self.redis_url)
+
+    def to_storage_config(self) -> StorageConfig:
+        """构造 SDK StorageConfig（用户个人文件存储）。"""
+        return StorageConfig(
+            base_dir=self.storage_base_dir,
+            url_prefix=self.storage_url_prefix,
+            auto_create_dir=True,
+        )
+
+    def to_email_config(self) -> EmailConfig:
+        """构造 SDK EmailConfig（通知发送模块）。
+
+        供 lifespan 创建 SmtpSender 使用。dry_run 模式下不会调用此方法。
+        """
+        return EmailConfig(
+            host=self.smtp_host,
+            port=self.smtp_port,
+            username=self.smtp_username,
+            password=self.smtp_password,
+            sender=self.smtp_sender,
+            sender_name=self.smtp_sender_name,
+            use_tls=self.smtp_use_tls,
+            use_ssl=self.smtp_use_ssl,
+            timeout=self.smtp_timeout,
+        )
+
+    @property
+    def email_enabled(self) -> bool:
+        """邮件发送是否启用（非 dry_run 且 SMTP 配置完整）。"""
+        if self.email_dry_run:
+            return True
+        return bool(self.smtp_host and self.smtp_username and self.smtp_password)
 
 
 settings = Settings()

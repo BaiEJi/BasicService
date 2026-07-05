@@ -229,3 +229,25 @@ async def disabled_user(db_session):
     await db_session.commit()
     await db_session.refresh(user)
     return user
+
+
+# ============================================================
+# 通知发送 fixtures
+# ============================================================
+
+
+@pytest.fixture
+async def email_sender():
+    """注入 DryRunSender 到 app.state.email_sender。
+
+    ASGITransport 不触发 lifespan，notification 路由依赖
+    ``app.state.email_sender``。DryRunSender 不真实发邮件，发送后可通过
+    ``email_sender.sent_emails`` 断言内容。
+    """
+    from basic_tool.email import DryRunSender
+
+    sender = DryRunSender()
+    app.state.email_sender = sender
+    yield sender
+    if hasattr(app.state, "email_sender"):
+        del app.state.email_sender
