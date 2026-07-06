@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     # 初始管理员密码（仅首次启动创建 admin 时使用）
     initial_admin_password: str = "admin"
 
+    # 加密保险库主密钥，用于从用户 api_token 派生 KEK
+    # 无默认值，必须由环境变量/.env 提供
+    crypto_master_secret: str
+
     backend_port: int = 60661
 
     log_level: str = "INFO"

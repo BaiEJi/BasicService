@@ -31,6 +31,11 @@ from basic_tool.storage import Storage
 from app.config import settings
 from app.database import Base, async_session, engine
 from app.modules.user import User, users_router  # noqa: F401 — 确保模型注册到 Base.metadata
+from app.modules.crypto import (  # noqa: F401 — 确保模型注册到 Base.metadata
+    CryptoVaultRecord,
+    tools_router,
+    vault_router,
+)
 from app.modules.kvstore import keys_router, openapi_router, spaces_router
 from app.modules.crownflow import (  # noqa: F401 — 确保模型注册到 Base.metadata
     categories_router,
@@ -200,6 +205,8 @@ app = create_app(
     login_handler=login_handler,
     routers=[
         users_router,
+        vault_router,
+        tools_router,
         spaces_router,
         keys_router,
         openapi_router,

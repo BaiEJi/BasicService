@@ -1,4 +1,4 @@
-import { LayoutDashboard, Database, Users, Settings, Crown, Gauge, UserCog, BarChart3, Activity, Bell, History, Compass, HardDrive, Send, Mail } from 'lucide-react'
+import { LayoutDashboard, Database, Users, Settings, Crown, Gauge, UserCog, BarChart3, Activity, Bell, History, Compass, HardDrive, Send, Mail, Lock, Shield, Wrench } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 export interface NavItem {
@@ -44,6 +44,15 @@ export const navItems: NavItem[] = [
     icon: Send,
     children: [
       { path: '/notification/email', name: '邮件发送', icon: Mail },
+    ],
+  },
+  {
+    path: '/crypto',
+    name: '加密工具',
+    icon: Lock,
+    children: [
+      { path: '/crypto/vault', name: '保险库', icon: Shield },
+      { path: '/crypto/tools', name: '工具箱', icon: Wrench },
     ],
   },
 ]

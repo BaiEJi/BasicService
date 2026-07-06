@@ -26,4 +26,12 @@ describe('query keys', () => {
   it('qk.metrics.query encodes query string', () => {
     expect(qk.metrics.query('up')).toEqual(['metrics', 'query', 'up'])
   })
+
+  it('qk.cryptoVault.records is a stable array', () => {
+    expect(qk.cryptoVault.records).toEqual(['crypto', 'vault', 'records'])
+  })
+
+  it('qk.cryptoVault.record encodes id into key', () => {
+    expect(qk.cryptoVault.record(7)).toEqual(['crypto', 'vault', 'record', 7])
+  })
 })

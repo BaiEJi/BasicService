@@ -35,6 +35,12 @@ class User(Base):
     api_token: Mapped[str] = mapped_column(
         String(64), unique=True, default=_generate_token, nullable=False, index=True
     )
+    crypto_dek: Mapped[str | None] = mapped_column(
+        String(512), nullable=True, default=None
+    )
+    crypto_salt: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, default=None
+    )
     role: Mapped[str] = mapped_column(String(20), default="user", nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="active", nullable=False)
     email: Mapped[str | None] = mapped_column(String(255), nullable=True)

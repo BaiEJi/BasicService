@@ -18,6 +18,7 @@ from app.database import get_db
 from app.deps import get_current_user, require_admin
 from app.modules.kvstore.models import KvEntry, Space
 from app.modules.kvstore.services import invalidate_space_cache
+from app.modules.crypto.services import migrate_user_dek
 from app.modules.user.models import User, _generate_token
 from app.modules.user.schemas import UserCreate, UserMe, UserResponse, UserUpdate
 from basic_tool.crypto.password import hash_password
@@ -285,7 +286,13 @@ async def regenerate_token(
     if user is None:
         raise CommonErrors.RESOURCE_NOT_FOUND(resource="User", resource_id=user_id)
 
+    old_api_token = user.api_token
     user.api_token = _generate_token()
+
+    # 如果用户已初始化加密保险库 DEK，需要用旧 token 解出后
+    # 再用新 token 重新加密，避免 token 轮换后保险库数据无法解密。
+    migrate_user_dek(user, old_api_token)
+
     await db.commit()
     await db.refresh(user)
     logger.info("重新生成 API Token", operator_id=admin.id, target_user_id=user_id)

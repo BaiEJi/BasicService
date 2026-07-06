@@ -7,7 +7,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { userApi, spaceApi, kvApi, crownFlowApi, metricsApi, fileApi, emailApi } from '@/services/api';
+import { userApi, spaceApi, kvApi, crownFlowApi, metricsApi, fileApi, emailApi, cryptoVaultApi } from '@/services/api';
 import type {
   User,
   UserCreate,
@@ -32,6 +32,8 @@ import type {
   MetricPanelUpdate,
   FileUpdate,
   EmailSendRequest,
+  CryptoVaultRecordCreate,
+  CryptoVaultRecordUpdate,
 } from '@/types';
 
 // —— Query Key 约定 ——
@@ -79,6 +81,10 @@ export const qk = {
     emails: (params?: Record<string, unknown>) =>
       ['notification', 'emails', params] as const,
     email: (id: number) => ['notification', 'email', id] as const,
+  },
+  cryptoVault: {
+    records: ['crypto', 'vault', 'records'] as const,
+    record: (id: number) => ['crypto', 'vault', 'record', id] as const,
   },
 };
 
@@ -768,6 +774,52 @@ export function useDeleteEmail() {
     mutationFn: (id: number) => emailApi.delete(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['notification', 'emails'] });
+    },
+  });
+}
+
+// ============================================================
+// Crypto — 加密保险库
+// ============================================================
+
+/** 当前用户的保险库记录列表。 */
+export function useCryptoVaultRecords() {
+  return useQuery({
+    queryKey: qk.cryptoVault.records,
+    queryFn: () => cryptoVaultApi.list(),
+  });
+}
+
+/** 创建保险库记录。 */
+export function useCreateCryptoVaultRecord() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: CryptoVaultRecordCreate) => cryptoVaultApi.create(data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.cryptoVault.records });
+    },
+  });
+}
+
+/** 更新保险库记录。 */
+export function useUpdateCryptoVaultRecord() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: CryptoVaultRecordUpdate }) =>
+      cryptoVaultApi.update(id, data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.cryptoVault.records });
+    },
+  });
+}
+
+/** 删除保险库记录。 */
+export function useDeleteCryptoVaultRecord() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => cryptoVaultApi.delete(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.cryptoVault.records });
     },
   });
 }

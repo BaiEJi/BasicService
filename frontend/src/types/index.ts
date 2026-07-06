@@ -515,3 +515,115 @@ export interface EmailListResponse {
   items: EmailLog[];
   total: number;
 }
+
+// ============================================================
+// Crypto — 加密工具
+// ============================================================
+
+/** 保险库记录分类。 */
+export type CryptoVaultCategory =
+  | 'api_key'
+  | 'password'
+  | 'note'
+  | 'certificate'
+  | 'other';
+
+/** 保险库记录（不含明文）。 */
+export interface CryptoVaultRecord {
+  id: number;
+  user_id: number;
+  name: string;
+  category: CryptoVaultCategory;
+  created_at: string;
+  updated_at: string | null;
+}
+
+/** 创建保险库记录请求。 */
+export interface CryptoVaultRecordCreate {
+  name: string;
+  category: CryptoVaultCategory;
+  plaintext: string;
+}
+
+/** 更新保险库记录请求。 */
+export interface CryptoVaultRecordUpdate {
+  name?: string;
+  category?: CryptoVaultCategory;
+  plaintext?: string;
+}
+
+/** 保险库复制明文响应。 */
+export interface CryptoVaultRecordCopyResponse {
+  plaintext: string;
+}
+
+/** 工具箱 Fernet 加密请求。 */
+export interface CryptoToolEncryptRequest {
+  plaintext: string;
+  key: string;
+}
+
+/** 工具箱 Fernet 加密响应。 */
+export interface CryptoToolEncryptResponse {
+  ciphertext: string;
+}
+
+/** 工具箱 Fernet 解密请求。 */
+export interface CryptoToolDecryptRequest {
+  ciphertext: string;
+  key: string;
+}
+
+/** 工具箱 Fernet 解密响应。 */
+export interface CryptoToolDecryptResponse {
+  plaintext: string;
+}
+
+/** 工具箱哈希请求。 */
+export interface CryptoToolHashRequest {
+  data: string;
+}
+
+/** 工具箱哈希响应。 */
+export interface CryptoToolHashResponse {
+  hash: string;
+}
+
+/** 工具箱 HMAC 签名请求。 */
+export interface CryptoToolSignRequest {
+  data: string;
+  key: string;
+}
+
+/** 工具箱 HMAC 签名响应。 */
+export interface CryptoToolSignResponse {
+  signature: string;
+}
+
+/** 工具箱 HMAC 验签请求。 */
+export interface CryptoToolVerifyRequest {
+  data: string;
+  key: string;
+  signature: string;
+}
+
+/** 工具箱 HMAC 验签响应。 */
+export interface CryptoToolVerifyResponse {
+  valid: boolean;
+}
+
+/** 工具箱生成 Fernet 密钥响应。 */
+export interface CryptoToolGenerateKeyResponse {
+  key: string;
+}
+
+/** 工具箱生成 Token 请求。 */
+export interface CryptoToolGenerateTokenRequest {
+  length?: number;
+  hex?: boolean;
+}
+
+/** 工具箱生成 Token 响应。 */
+export interface CryptoToolGenerateTokenResponse {
+  token: string;
+}

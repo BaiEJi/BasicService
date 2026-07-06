@@ -24,6 +24,8 @@ const MetricsExplorer = lazy(() => import('@/pages/metrics/Explorer'))
 const MetricsAlerts = lazy(() => import('@/pages/metrics/Alerts'))
 const MetricsHistory = lazy(() => import('@/pages/metrics/History'))
 const NotificationEmail = lazy(() => import('@/pages/notification/Email'))
+const CryptoVault = lazy(() => import('@/pages/crypto/Vault'))
+const CryptoTools = lazy(() => import('@/pages/crypto/Tools'))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -105,6 +107,8 @@ function App() {
                       <Route path="/metrics/alerts" element={<MetricsAlerts />} />
                       <Route path="/metrics/history" element={<MetricsHistory />} />
                       <Route path="/notification/email" element={<NotificationEmail />} />
+                      <Route path="/crypto/vault" element={<CryptoVault />} />
+                      <Route path="/crypto/tools" element={<CryptoTools />} />
                     </Route>
                   </Routes>
                 </UserHydrator>

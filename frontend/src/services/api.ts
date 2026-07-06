@@ -56,6 +56,23 @@ import type {
   EmailLog,
   EmailSendRequest,
   EmailListResponse,
+  CryptoVaultRecord,
+  CryptoVaultRecordCreate,
+  CryptoVaultRecordUpdate,
+  CryptoVaultRecordCopyResponse,
+  CryptoToolEncryptRequest,
+  CryptoToolEncryptResponse,
+  CryptoToolDecryptRequest,
+  CryptoToolDecryptResponse,
+  CryptoToolHashRequest,
+  CryptoToolHashResponse,
+  CryptoToolSignRequest,
+  CryptoToolSignResponse,
+  CryptoToolVerifyRequest,
+  CryptoToolVerifyResponse,
+  CryptoToolGenerateKeyResponse,
+  CryptoToolGenerateTokenRequest,
+  CryptoToolGenerateTokenResponse,
 } from '@/types';
 import { useAuthStore } from '@/stores/auth';
 
@@ -408,6 +425,59 @@ export const emailApi = {
   /** 删除日志（仅 admin）。 */
   delete: (id: number): Promise<void> =>
     api.delete(`/api/notification/v1/emails/${id}`).then(() => undefined),
+};
+
+// ============================================================
+// Crypto — 加密保险库
+// ============================================================
+
+export const cryptoVaultApi = {
+  /** 列出当前用户的保险库记录（不含明文）。 */
+  list: (): Promise<CryptoVaultRecord[]> =>
+    api.get<CryptoVaultRecord[]>('/api/crypto/v1/vault/records').then((r) => r.data),
+  /** 创建保险库记录。 */
+  create: (data: CryptoVaultRecordCreate): Promise<CryptoVaultRecord> =>
+    api.post<CryptoVaultRecord>('/api/crypto/v1/vault/records', data).then((r) => r.data),
+  /** 获取单条记录元数据（不含明文）。 */
+  get: (id: number): Promise<CryptoVaultRecord> =>
+    api.get<CryptoVaultRecord>(`/api/crypto/v1/vault/records/${id}`).then((r) => r.data),
+  /** 复制记录明文到剪贴板。 */
+  copy: (id: number): Promise<CryptoVaultRecordCopyResponse> =>
+    api.post<CryptoVaultRecordCopyResponse>(`/api/crypto/v1/vault/records/${id}/copy`).then((r) => r.data),
+  /** 更新保险库记录。 */
+  update: (id: number, data: CryptoVaultRecordUpdate): Promise<CryptoVaultRecord> =>
+    api.put<CryptoVaultRecord>(`/api/crypto/v1/vault/records/${id}`, data).then((r) => r.data),
+  /** 删除保险库记录。 */
+  delete: (id: number): Promise<void> =>
+    api.delete(`/api/crypto/v1/vault/records/${id}`).then(() => undefined),
+};
+
+// ============================================================
+// Crypto — 工具箱
+// ============================================================
+
+export const cryptoToolsApi = {
+  /** Fernet 加密。 */
+  encrypt: (data: CryptoToolEncryptRequest): Promise<CryptoToolEncryptResponse> =>
+    api.post<CryptoToolEncryptResponse>('/api/crypto/v1/tools/encrypt', data).then((r) => r.data),
+  /** Fernet 解密。 */
+  decrypt: (data: CryptoToolDecryptRequest): Promise<CryptoToolDecryptResponse> =>
+    api.post<CryptoToolDecryptResponse>('/api/crypto/v1/tools/decrypt', data).then((r) => r.data),
+  /** SHA-256 哈希。 */
+  hash: (data: CryptoToolHashRequest): Promise<CryptoToolHashResponse> =>
+    api.post<CryptoToolHashResponse>('/api/crypto/v1/tools/hash', data).then((r) => r.data),
+  /** HMAC-SHA256 签名。 */
+  sign: (data: CryptoToolSignRequest): Promise<CryptoToolSignResponse> =>
+    api.post<CryptoToolSignResponse>('/api/crypto/v1/tools/sign', data).then((r) => r.data),
+  /** HMAC-SHA256 验签。 */
+  verify: (data: CryptoToolVerifyRequest): Promise<CryptoToolVerifyResponse> =>
+    api.post<CryptoToolVerifyResponse>('/api/crypto/v1/tools/verify', data).then((r) => r.data),
+  /** 生成 Fernet 密钥。 */
+  generateKey: (): Promise<CryptoToolGenerateKeyResponse> =>
+    api.post<CryptoToolGenerateKeyResponse>('/api/crypto/v1/tools/generate-key').then((r) => r.data),
+  /** 生成随机 Token。 */
+  generateToken: (data?: CryptoToolGenerateTokenRequest): Promise<CryptoToolGenerateTokenResponse> =>
+    api.post<CryptoToolGenerateTokenResponse>('/api/crypto/v1/tools/generate-token', data ?? {}).then((r) => r.data),
 };
 
 export default api;
